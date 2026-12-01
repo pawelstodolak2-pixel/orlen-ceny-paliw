@@ -1,0 +1,2 @@
+orlen-price-scraper>=0.1.2
+tzdata

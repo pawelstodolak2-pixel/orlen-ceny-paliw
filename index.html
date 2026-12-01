@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hurtowe ceny paliw ORLEN</title>
+  <style>
+    :root { color-scheme: dark; font-family: system-ui, Arial, sans-serif; }
+    body { margin: 0; background: #10141c; color: #eef2f8; }
+    header { padding: 28px max(18px, calc((100% - 1200px)/2)); background: #171f2c; }
+    h1 { margin: 0 0 8px; font-size: clamp(24px, 4vw, 36px); }
+    main { max-width: 1200px; margin: auto; padding: 22px 18px 48px; }
+    .muted { color: #aab6c7; font-size: 14px; }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 10px; margin: 18px 0; }
+    input, select { background: #1b2533; color: #eef2f8; border: 1px solid #35445a; border-radius: 9px; padding: 11px 12px; }
+    input { flex: 1; min-width: 220px; }
+    .table-wrap { overflow-x: auto; border: 1px solid #2c394b; border-radius: 12px; }
+    table { width: 100%; border-collapse: collapse; min-width: 850px; }
+    th, td { padding: 12px 14px; text-align: left; border-bottom: 1px solid #2a3545; }
+    th { background: #1b2533; color: #cbd6e5; position: sticky; top: 0; }
+    tr:last-child td { border-bottom: 0; }
+    .up { color: #ff8585; font-weight: 700; }
+    .down { color: #76dfa0; font-weight: 700; }
+    .same { color: #b6c1d0; }
+    .price { font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .notice { margin: 16px 0; padding: 13px 15px; border: 1px solid #46546a; border-radius: 10px; color: #c4cfdd; font-size: 13px; }
+    a { color: #8dbbff; }
+    #status { margin: 14px 0; }
+    @media (max-width: 600px) { header { padding: 22px 18px; } main { padding-top: 16px; } }
+  </style>
+</head>
+<body>
+<header>
+  <h1>Hurtowe ceny paliw ORLEN</h1>
+  <div class="muted">Historia cen, ceny za tonę i dzienne zmiany</div>
+</header>
+<main>
+  <div id="status" class="muted">Wczytywanie danych…</div>
+  <div class="toolbar">
+    <input id="search" type="search" placeholder="Szukaj paliwa lub regionu…">
+    <select id="category"><option value="">Wszystkie kategorie</option></select>
+    <select id="period">
+      <option value="all">Cała historia</option>
+      <option value="30">Ostatnie 30 dni</option>
+      <option value="90">Ostatnie 90 dni</option>
+      <option value="365">Ostatni rok</option>
+    </select>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Data obowiązywania</th>
+          <th>Paliwo</th>
+          <th>Region / lokalizacja</th>
+          <th>Cena źródłowa</th>
+          <th>Cena za tonę</th>
+          <th>Zmiana zł/t</th>
+        </tr>
+      </thead>
+      <tbody id="rows">
+        <tr><td colspan="6">Wczytywanie…</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="notice" id="notice"></div>
+  <p class="muted">Źródło: <a href="https://www.orlen.pl/pl/dla-biznesu/hurtowe-ceny-paliw" target="_blank" rel="noopener">oficjalny cennik ORLEN</a>. Dane mają charakter informacyjny.</p>
+</main>
+<script>
+let allRows = [];
+let updatedAt = null;
+const money = (n) => n == null ? "—" : new Intl.NumberFormat("pl-PL", {maximumFractionDigits: 2}).format(n);
+const escapeHtml = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({
+  "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"
+}[c]));
+
+function render() {
+  const query = document.getElementById("search").value.trim().toLocaleLowerCase("pl");
+  const category = document.getElementById("category").value;
+  const period = document.getElementById("period").value;
+  const cutoff = period === "all" ? null : new Date(Date.now() - Number(period) * 86400000);
+
+  const filtered = allRows.filter(r => {
+    const hay = `${r.name} ${r.location} ${r.symbol}`.toLocaleLowerCase("pl");
+    if (query && !hay.includes(query)) return false;
+    if (category && r.category !== category) return false;
+    if (cutoff && r.date && new Date(r.date) < cutoff) return false;
+    return true;
+  });
+
+  const body = document.getElementById("rows");
+  if (!filtered.length) {
+    body.innerHTML = '<tr><td colspan="6">Brak rekordów dla wybranych filtrów.</td></tr>';
+    return;
+  }
+
+  body.innerHTML = filtered.map(r => {
+    const change = r.change_per_tonne;
+    const changeClass = change == null ? "same" : change > 0 ? "up" : change < 0 ? "down" : "same";
+    const changeText = change == null ? "—" : `${change > 0 ? "+" : ""}${money(change)} zł/t`;
+    const tonneText = r.price_per_tonne == null
+      ? "Brak przeliczenia"
+      : `${money(r.price_per_tonne)} zł/t`;
+    const densityText = r.density_kg_m3 ? ` (gęstość ${r.density_kg_m3} kg/m³)` : "";
+    return `<tr>
+      <td>${escapeHtml(r.date)}</td>
+      <td>${escapeHtml(r.name)}</td>
+      <td>${escapeHtml(r.location || "—")}</td>
+      <td class="price">${money(r.source_price)} ${escapeHtml(r.source_unit)}</td>
+      <td class="price" title="${escapeHtml(r.conversion_note)}">${tonneText}${densityText}</td>
+      <td class="${changeClass}">${changeText}</td>
+    </tr>`;
+  }).join("");
+}
+
+async function start() {
+  try {
+    const response = await fetch("./data/prices.json", {cache: "no-store"});
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const data = await response.json();
+    allRows = data.rows || [];
+    updatedAt = data.updated_at;
+    document.getElementById("status").textContent =
+      `Ostatnia aktualizacja: ${updatedAt ? new Date(updatedAt).toLocaleString("pl-PL") : "brak danych"} • Rekordów: ${allRows.length}`;
+    document.getElementById("notice").textContent = data.note || "";
+    const categories = [...new Set(allRows.map(r => r.category).filter(Boolean))].sort();
+    document.getElementById("category").innerHTML =
+      '<option value="">Wszystkie kategorie</option>' +
+      categories.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join("");
+    render();
+  } catch (error) {
+    document.getElementById("status").textContent =
+      `Nie udało się wczytać danych: ${error.message}. Sprawdź, czy workflow GitHub Actions już się wykonał.`;
+    document.getElementById("rows").innerHTML =
+      '<tr><td colspan="6">Brak pliku danych. Uruchom workflow w GitHub Actions.</td></tr>';
+  }
+}
+
+document.getElementById("search").addEventListener("input", render);
+document.getElementById("category").addEventListener("change", render);
+document.getElementById("period").addEventListener("change", render);
+start();
+</script>
+</body>
+</html>
