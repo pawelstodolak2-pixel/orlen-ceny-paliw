@@ -60,20 +60,20 @@
     "2026-12-02"
   ],
   "covered_through": {
-    "aviation:1049": "2026-12-06",
-    "aviation:1050": "2026-12-06",
-    "heavy_fuel_oil:39": "2026-12-06",
-    "heavy_fuel_oil:40": "2026-12-06",
-    "wholesale:41": "2026-12-06",
-    "wholesale:42": "2026-12-06",
-    "wholesale:43": "2026-12-06",
-    "wholesale:44": "2026-12-06",
-    "wholesale:45": "2026-12-06",
-    "wholesale:46": "2026-12-06",
-    "wholesale:47": "2026-12-06"
+    "aviation:1049": "2026-12-08",
+    "aviation:1050": "2026-12-08",
+    "heavy_fuel_oil:39": "2026-12-08",
+    "heavy_fuel_oil:40": "2026-12-08",
+    "wholesale:41": "2026-12-08",
+    "wholesale:42": "2026-12-08",
+    "wholesale:43": "2026-12-08",
+    "wholesale:44": "2026-12-08",
+    "wholesale:45": "2026-12-08",
+    "wholesale:46": "2026-12-08",
+    "wholesale:47": "2026-12-08"
   },
-  "output_sha256": "92188b3ea48e7b8db06edb58ffcfd2b8d1d8cf492a18536d1caca9e19abef96b",
+  "output_sha256": "f1867ef1f3348b6a5235e7b6cf3ab0af5b91f612bf76d85d345b374a01de2a08",
   "scope": "year:2026",
-  "updated_at_utc": "2026-12-05T23:46:40.283894+00:00",
+  "updated_at_utc": "2026-12-07T23:59:22.270394+00:00",
   "version": 1
 }
